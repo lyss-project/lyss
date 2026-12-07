@@ -2,6 +2,33 @@
 
 Specification versions (`spec_version`) and tool versions are tracked together until 1.0.
 
+## 0.21.0 (2026-12-07)
+
+Specification **1.0.0-rc.2**: three controls reworded after the first comments of the public review
+(@jaba0x, SwitchDesk; each comment and its outcome is in issue #6). No control added or removed, no
+identifier changed, no level changed. CISO Assistant library version 6. The review stays open
+([docs/REVIEW-1.0.md](docs/REVIEW-1.0.md)).
+
+- **LYSS-ACC-010 (unused ports) judges time, not one reading.** Before, any port without a link at
+  the moment of the scan failed: a PC switched off, a laptop taken home or a scan at night failed a
+  whole floor. Now a port fails when it has had no link for `unused_days` (30) or more while enabled.
+  - LYSS remembers the ports without a link from scan to scan (per switch, in its history folder).
+    The first scans give "unknown" with the list of ports; once a port has had no link for 30 days it
+    fails, and a port seen with a link in the meantime passes.
+  - After more than 7 days without a scan, the watch starts again: nothing proves a port stayed down.
+  - A saved file alone (offline audit, CI) gives "unknown" when enabled ports have no link. The CI
+    gate never failed on unknown controls, so a gate that failed on this control now passes it.
+  - **A verdict can change from fail to unknown or pass.** No verdict changes from pass to fail.
+- **LYSS-ACC-024 (CDP/LLDP on access ports):** the exception for IP phones is extended to devices
+  that negotiate over LLDP the power they draw from the switch (access points, cameras). A port
+  counts as serving such a device when the device state shows that it powers one. LYSS does not
+  collect that state yet on any platform: such a port is still assessed as an ordinary access port
+  and reported; record it as an accepted risk until the adapters read the power state.
+- **LYSS-MGMT-003 (cleartext HTTP):** the test procedure now says that a port which only redirects
+  to HTTPS is not a management web service (the probe has treated it so since 0.20.3).
+- Adapters: new check form `unused_ports` (the ports enabled without a link in a reading), on the
+  nine platforms with configuration checks.
+
 ## 0.20.3 (2026-11-22)
 
 First comments of the public review of specification 1.0.0-rc.1, by @jaba0x (SwitchDesk): the

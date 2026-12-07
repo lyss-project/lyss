@@ -32,7 +32,8 @@ def test_explicit_vendor_level_and_state():
     state = (CASES / "mikrotik-weak" / "state.txt").read_text(encoding="utf-8")
     without = {f["control_id"]: f["verdict"] for f in json.loads(run(config, "mikrotik", 2))["findings"]}
     with_state = {f["control_id"]: f["verdict"] for f in json.loads(run(config, "mikrotik", 2, state))["findings"]}
-    assert without["LYSS-ACC-010"] == "unknown" and with_state["LYSS-ACC-010"] == "fail"
+    # one reading shows ports without a link, not for how long: unknown (LYSS decides after watching the switch)
+    assert without["LYSS-ACC-010"] == "unknown" and with_state["LYSS-ACC-010"] == "unknown"
     level1 = json.loads(run(config, "mikrotik", 1))
     assert {f["level"] for f in level1["findings"]} == {1} and not level1["detected"]
     level3 = json.loads(run(config, "mikrotik", 3))

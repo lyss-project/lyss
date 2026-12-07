@@ -31,7 +31,7 @@ LYSS defines **what** a securely managed switch looks like, once, independently 
   ARP inspection, 802.1X / MAC authentication, storm control, no CDP/LLDP towards users
   (opt-in: `lyss audit --level 3`, or Settings > Assessment).
 
-> Status: **0.20, specification 1.0 release candidate (1.0.0-rc.1).** The specification is open
+> Status: **0.21, specification 1.0 release candidate (1.0.0-rc.2).** The specification is open
 > for [public review](docs/REVIEW-1.0.md) before 1.0 and may still change (control IDs stay stable). Each platform is labelled **stable** or **preview** (see
 > [Platform support](#platform-support)). Feedback and adapters for other platforms are welcome.
 > Author: Mouad Lyaazale (معاد اليازل).

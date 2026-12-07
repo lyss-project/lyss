@@ -6,7 +6,7 @@
 # "spanning-tree 1-24 bpdu-protection"): edge-port rules use uplink_lists / require_lists.
 # Credentials only appear in the config when "include-credentials" is enabled.
 adapter: hp_procurve
-spec_version: "1.0.0-rc.1"
+spec_version: "1.0.0-rc.2"
 platform: HP ProCurve / HPE Aruba AOS-S
 status: preview, validated on the LYSS simulator and synthetic AOS-S 16.10 / 16.11 outputs (no real device yet)
 support: preview          # stable: Level 1-2 verified on the vendor's own software; preview: not yet
@@ -259,13 +259,15 @@ checks:
       ntp enable
 
   LYSS-ACC-010:
-    fail_if_any:
+    unused_ports:
       # "show interfaces brief": Enabled = Yes and Status = Down (enabled but nothing connected)
-      - {state: '^\s*(?:\d+/)?[A-Z]?\d+(-Trk\d+)?\s.*\|\s+\S+\s+Yes\s+Down\b', section: show interfaces brief}
+      down: {section: show interfaces brief, line: '^\s*((?:\d+/)?[A-Z]?\d+)(?:-Trk\d+)?\s.*\|\s+\S+\s+Yes\s+Down\b'}
     pass_if_any:
       - {state: '^\s*(?:\d+/)?[A-Z]?\d+(-Trk\d+)?\s.*\|', section: show interfaces brief, say: 'show interfaces brief: no port is enabled without a link'}
     otherwise: unknown
-    note: Needs "show interfaces brief".
+    note: >-
+      Needs "show interfaces brief".
+      A port without a link in one reading is not judged unused: LYSS remembers it from scan to scan and decides after the number of days of the control (30 by default). A saved file alone gives unknown.
     remediation: |
       interface <unused-ports>
        disable

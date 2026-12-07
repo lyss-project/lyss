@@ -2,7 +2,7 @@
 # This file is the normative source: docs/LYSS-Specification.md is generated from it
 # (python tools/build_spec.py). It says WHAT must be true; HOW to check it on each platform
 # lives in adapters/. Licensed CC BY 4.0 (see LICENSE-SPEC).
-spec_version: "1.0.0-rc.1"
+spec_version: "1.0.0-rc.2"
 status: release candidate
 levels:
   1: Baseline
@@ -60,6 +60,8 @@ controls:
     test_procedure: >-
       Fail if a management web service listens on TCP 80 (device state) or the plain HTTP server
       is enabled in the configuration, including when it is enabled by default and not disabled.
+      A port that only redirects to HTTPS, serving no page and no sign-in form over HTTP, is not a
+      management web service.
     evidence: [config, state]
     mappings:
       iso27001_2022: [A.8.21, A.8.24]
@@ -343,9 +345,19 @@ controls:
   - id: LYSS-ACC-010
     level: 2
     title: Unused ports are administratively disabled
-    statement: Ports with no link are administratively shut down.
-    rationale: An enabled, unused port lets anyone plug in an unauthorized device.
-    test_procedure: Fail if any port is operationally down while administratively enabled (device state).
+    statement: A port that has had no link for unused_days is administratively shut down.
+    rationale: >-
+      An enabled, unused port lets anyone plug in an unauthorized device. A port that merely has no
+      link at the moment of the assessment (a computer switched off, a laptop taken home, a standby
+      uplink) is not an unused port: what counts is how long it has had no link.
+    test_procedure: >-
+      Fail if a port has had no link for unused_days or more while administratively enabled (device
+      state that gives the time without a link, or successive assessments of the same switch). Pass
+      if no enabled port has been without a link for that long. Unknown if enabled ports have no
+      link and the time cannot be established: a single reading, or a switch observed for less than
+      unused_days.
+    parameters:
+      unused_days: 30
     evidence: [config, state]
     mappings:
       iso27001_2022: [A.8.20]
@@ -469,16 +481,20 @@ controls:
     level: 3
     title: Neighbor discovery (CDP/LLDP) is not sent on untrusted access ports
     statement: >-
-      Access ports do not transmit CDP or LLDP advertisements, except ports that serve IP phones
-      (a voice VLAN), which need LLDP-MED or CDP.
+      Access ports do not transmit CDP or LLDP advertisements, except ports that serve a device
+      that needs them: an IP phone (a voice VLAN), which needs LLDP-MED or CDP, or a device that
+      negotiates over LLDP the power it draws from the switch (for example an access point or a
+      camera).
     rationale: >-
       CDP and LLDP advertisements tell anyone on a user port the switch name, model, software
       version, management address and VLANs, which helps an attacker choose an exploit.
     test_procedure: >-
-      Pass if neighbor discovery transmission is disabled globally, or on every access port without
-      a voice VLAN, for each protocol the platform sends by default or that is enabled. Fail
-      otherwise. Not applicable without access ports.
-    evidence: [config]
+      Pass if neighbor discovery transmission is disabled globally, or on every access port that
+      serves no such device, for each protocol the platform sends by default or that is enabled.
+      Fail otherwise. A port is taken to serve such a device when it has a voice VLAN, or when the
+      device state shows that it powers a device; when the state does not show it, the port is
+      assessed as an ordinary access port. Not applicable without access ports.
+    evidence: [config, state]
     mappings:
       iso27001_2022: [A.8.20]
       nist_800_53r5: [CM-7]

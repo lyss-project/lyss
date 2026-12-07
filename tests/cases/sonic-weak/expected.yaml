@@ -1,6 +1,7 @@
 # SONiC leaf with every weakness the adapter can see. Synthetic data (documentation addresses).
 # AUTH-002 (hash in /etc/shadow) and VULN-001 (no SONiC firmware data) cannot fail: unknown.
 vendor: sonic
+ports_down_days: 45     # LYSS-ACC-010: the ports without a link have had none for 45 days
 backup: {manual_days_ago: 0}
 level: 0
 verdicts:

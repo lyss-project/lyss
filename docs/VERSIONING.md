@@ -21,8 +21,8 @@ a support agreement or a schedule: LYSS is provided without warranty (see [LICEN
   CISO Assistant audits) keep them.
 - **Every result records the specification version** it was assessed against (`spec_version`
   in each switch result, in exported reports and in JSON output). A conformance level is only
-  meaningful together with that version: "Level 2 against 1.0.0-rc.1".
-- **Pin a version** for a stable baseline: `pip install "lyss==0.20.3"`. Upgrade on purpose,
+  meaningful together with that version: "Level 2 against 1.0.0-rc.2".
+- **Pin a version** for a stable baseline: `pip install "lyss==0.21.0"`. Upgrade on purpose,
   read the changelog, then rescan. The history keeps the previous results for comparison.
 
 ## Planned from 1.0
@@ -65,7 +65,7 @@ incompatible ways. It does not wait for every platform to be stable; the labels 
 
 - Level 3 assessed on every platform where it applies, or reported as not applicable with the
   reason.
-- A release candidate of the specification published for public review (1.0.0-rc.1); comments
+- A release candidate of the specification published for public review (1.0.0-rc.1, then 1.0.0-rc.2 after the first comments); comments
   from people other than its author answered.
 - No change to the controls or their test procedures for about four weeks after the release
   candidate (one full release cycle).

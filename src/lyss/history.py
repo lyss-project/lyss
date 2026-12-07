@@ -48,6 +48,32 @@ def _cutoff(now: datetime) -> str | None:
     return (now - timedelta(days=days)).isoformat() if days else None
 
 
+# ---------------- ports without a link, scan after scan (LYSS-ACC-010) ----------------
+
+PORT_WATCH_MAX_GAP = 7    # days: after a longer silence nothing proves the ports stayed down, the watch restarts
+
+
+def watch_ports(device_id: str, down: set[str], now: datetime | None = None) -> dict:
+    """Record the ports that are enabled without a link in this scan, and return what is known:
+    {"watched_since": day, "last": time, "since": {port: first day seen without a link}}. A port
+    that has a link again leaves the list; it starts again if it goes down later."""
+    now = now or _now()
+    path = _dir(device_id) / "ports.json"
+    path.parent.mkdir(parents=True, exist_ok=True)
+    with locks.file_lock(path):
+        old = inventory._read(path, {})
+        today = now.date().isoformat()
+        try:
+            fresh = not old or now - datetime.fromisoformat(old["last"]) > timedelta(days=PORT_WATCH_MAX_GAP)
+        except (KeyError, TypeError, ValueError):
+            fresh = True
+        since = {} if fresh else dict(old.get("since") or {})
+        watch = {"watched_since": today if fresh else old.get("watched_since", today), "last": now.isoformat(),
+                 "since": {p: since.get(p, today) for p in sorted(down)}}
+        inventory._write(path, watch)
+    return watch
+
+
 # ---------------- configuration archive ----------------
 
 def load_index(device_id: str) -> list[dict]:

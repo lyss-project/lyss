@@ -6,7 +6,7 @@
 # families and firmware versions, so config-only checks often end as "unknown";
 # device state (tools/Collect-State.ps1) resolves them.
 adapter: cisco_sb
-spec_version: "1.0.0-rc.1"
+spec_version: "1.0.0-rc.2"
 platform: Cisco Small Business / Business switches
 status: stable, validated on SG300 1.4.11.5, SRW2024P, SG350 2.5.0.83 (real devices, 2026-11)
 support: stable          # stable: Level 1-2 verified on the vendor's own software; preview: not yet
@@ -245,14 +245,17 @@ checks:
       sntp server <ntp-ip> poll
 
   LYSS-ACC-010:
-    fail_if_any:
-      - ports_in_both:
-          - {section: show interfaces status, line: '^((?:gi|te|fa)\S+)\s.*\sDown\s'}
-          - {section: show interfaces configuration, line: '^((?:gi|te|fa)\S+)\s.*\sUp\s+\S+\s+\S+\s*$'}
+    unused_ports:
+      # link Down in "show interfaces status" and administratively Up in "show interfaces configuration"
+      down_both:
+        - {section: show interfaces status, line: '^((?:gi|te|fa)\S+)\s.*\sDown\s'}
+        - {section: show interfaces configuration, line: '^((?:gi|te|fa)\S+)\s.*\sUp\s+\S+\s+\S+\s*$'}
     pass_if_any:
       - {state: '.', section: show interfaces configuration}
     otherwise: unknown
-    note: Needs "show interfaces status" and "show interfaces configuration".
+    note: >-
+      Needs "show interfaces status" and "show interfaces configuration".
+      A port without a link in one reading is not judged unused: LYSS remembers it from scan to scan and decides after the number of days of the control (30 by default). A saved file alone gives unknown.
     remediation: |
       interface range <unused-ports>
        shutdown

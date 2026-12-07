@@ -18,7 +18,7 @@
 #   set system login class lyss-audit idle-timeout 10
 #   set system login user lyss-audit class lyss-audit authentication encrypted-password "<hash>"
 adapter: juniper_junos
-spec_version: "1.0.0-rc.1"
+spec_version: "1.0.0-rc.2"
 platform: Juniper EX (Junos)
 status: preview, written from the Junos documentation and synthetic configurations; not yet validated on a device
 support: preview          # stable: Level 1-2 verified on the vendor's own software; preview: not yet
@@ -255,13 +255,15 @@ checks:
       set system ntp server <ntp-ip>
 
   LYSS-ACC-010:
-    fail_if_any:
-      # "show interfaces terse": physical port Admin up, Link down (enabled but unused)
-      - {state: '^(?:ge|xe|mge|et|te)-\d+/\d+/\d+\s+up\s+down\s*$', section: show interfaces terse}
+    unused_ports:
+      # "show interfaces terse": physical port Admin up, Link down (enabled, no link)
+      down: {section: show interfaces terse, line: '^((?:ge|xe|mge|et|te)-\d+/\d+/\d+)\s+up\s+down\s*$'}
     pass_if_any:
       - {state: '^(?:ge|xe|mge|et|te)-\d+/\d+/\d+\s', section: show interfaces terse}
     otherwise: unknown
-    note: Needs "show interfaces terse".
+    note: >-
+      Needs "show interfaces terse".
+      A port without a link in one reading is not judged unused: LYSS remembers it from scan to scan and decides after the number of days of the control (30 by default). A saved file alone gives unknown.
     remediation: |
       set interfaces <unused-port> disable
 

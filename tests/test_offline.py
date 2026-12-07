@@ -27,7 +27,7 @@ def test_export_with_state_file_next_to_it(tmp_path, capsys):
     result = json.loads(capsys.readouterr().out)["results"][0]
     verdicts = {f["control_id"]: f["verdict"] for f in result["findings"]}
     assert result["device"] == "router.rsc"
-    assert verdicts["LYSS-ACC-010"] == "fail"       # needs the device state: read from router.state.txt
+    assert verdicts["LYSS-ACC-010"] == "unknown"    # the state is read (router.state.txt), but one reading cannot say for how long
     assert verdicts["LYSS-VULN-001"] == "fail"
 
 

@@ -37,7 +37,7 @@ def load_case(name: str) -> dict:
     expected = yaml.safe_load((folder / "expected.yaml").read_text(encoding="utf-8"))
     source = CASES / expected.get("config_from", name)
     state = (source / "state.txt") if "config_from" not in expected else None
-    return {
+    case = {
         "name": name,
         "vendor": expected["vendor"],
         "config": (source / "config.cfg").read_text(encoding="utf-8"),
@@ -45,6 +45,17 @@ def load_case(name: str) -> dict:
         "expected": expected,
         "context": backup_context(expected.get("backup")),
     }
+    if "ports_down_days" in expected:
+        # LYSS-ACC-010: what LYSS would remember after watching this switch for that many days, with
+        # the ports that have no link in the case's state without a link during all that time
+        from lyss.config import parse
+        from lyss.engine import down_ports, load_adapter
+        since = (datetime.now() - timedelta(days=expected["ports_down_days"])).date().isoformat()
+        down = down_ports(parse(case["config"], case["state"], case["vendor"]),
+                          load_adapter(case["vendor"])["checks"].get("LYSS-ACC-010")) or set()
+        case["context"] = {**(case["context"] or {}),
+                           "ports": {"watched_since": since, "since": {port: since for port in down}}}
+    return case
 
 
 def backup_context(spec: dict | None) -> dict | None:

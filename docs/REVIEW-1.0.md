@@ -1,6 +1,6 @@
 # Public review of the LYSS 1.0 specification
 
-Specification **1.0.0-rc.1** is the text proposed for LYSS 1.0.0: 25 controls in three levels
+Specification **1.0.0-rc.2** is the text proposed for LYSS 1.0.0: 25 controls in three levels
 (Baseline, Hardened, Advanced) for managed network switches. Before it becomes 1.0.0, it is open to
 review by anyone who runs or audits switches.
 
@@ -11,6 +11,10 @@ review by anyone who runs or audits switches.
   `[1.0 review] LYSS-MGMT-010: ...`), or reply to the review issue linked from the release notes.
   Please never paste a real configuration, password or address: describe the case, or use the
   fictitious examples in `tests/` and `demo/`.
+
+The first comments changed three controls (LYSS-ACC-010, LYSS-ACC-024, LYSS-MGMT-003): 1.0.0-rc.1
+became 1.0.0-rc.2. Each comment and its outcome is recorded in
+[issue #6](https://github.com/lyss-project/lyss/issues/6).
 
 ## What is most useful
 

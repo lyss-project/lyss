@@ -1,6 +1,7 @@
 # HPE Aruba 2530 with every Level 1 / Level 2 weakness, on YA.16.10.0012 (misses HPESBNW05156).
 # Synthetic data.
 vendor: hp_procurve
+ports_down_days: 45     # LYSS-ACC-010: the ports without a link have had none for 45 days
 backup: {manual_days_ago: 0}
 level: 0
 verdicts:

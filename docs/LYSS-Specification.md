@@ -2,7 +2,7 @@
 
 # LYSS Specification: security controls for network switches
 
-**Version 1.0.0-rc.1** · Status: release candidate · Licence: [CC BY 4.0](../LICENSE-SPEC) · Author: Mouad Lyaazale
+**Version 1.0.0-rc.2** · Status: release candidate · Licence: [CC BY 4.0](../LICENSE-SPEC) · Author: Mouad Lyaazale
 
 ## 1. Scope
 
@@ -60,7 +60,7 @@ aside, is `pass` or `not_applicable`. An `unknown` verdict is not a pass. A conf
 state the device,
 the specification version, the assessment date and the tool and version used, for example:
 
-> core-sw-01 is LYSS Level 1 conformant (specification 1.0.0-rc.1), assessed 2026-11-11 with LYSS 0.20.
+> core-sw-01 is LYSS Level 1 conformant (specification 1.0.0-rc.2), assessed 2026-11-11 with LYSS 0.21.
 
 A claim is valid for the configuration and firmware assessed; any change requires a new assessment.
 
@@ -126,7 +126,7 @@ assessment with a looser value does not support a LYSS conformance claim.
 
 - **Requirement.** The web management interface, if enabled, is only reachable over HTTPS.
 - **Rationale.** Plain HTTP exposes administrator credentials and session cookies.
-- **Test procedure.** Fail if a management web service listens on TCP 80 (device state) or the plain HTTP server is enabled in the configuration, including when it is enabled by default and not disabled.
+- **Test procedure.** Fail if a management web service listens on TCP 80 (device state) or the plain HTTP server is enabled in the configuration, including when it is enabled by default and not disabled. A port that only redirects to HTTPS, serving no page and no sign-in form over HTTP, is not a management web service.
 - **Evidence.** config, state
 - **References (informative).** ISO/IEC 27001:2022 A.8.21, A.8.24 · NIST SP 800-53 r5 CM-7, SC-8, AC-17(2) · CIS Controls v8 4.8, 12.6 · NIS2 Art. 21(2)(h)
 
@@ -288,9 +288,10 @@ assessment with a looser value does not support a LYSS conformance claim.
 
 **Unused ports are administratively disabled**
 
-- **Requirement.** Ports with no link are administratively shut down.
-- **Rationale.** An enabled, unused port lets anyone plug in an unauthorized device.
-- **Test procedure.** Fail if any port is operationally down while administratively enabled (device state).
+- **Requirement.** A port that has had no link for unused_days is administratively shut down.
+- **Rationale.** An enabled, unused port lets anyone plug in an unauthorized device. A port that merely has no link at the moment of the assessment (a computer switched off, a laptop taken home, a standby uplink) is not an unused port: what counts is how long it has had no link.
+- **Test procedure.** Fail if a port has had no link for unused_days or more while administratively enabled (device state that gives the time without a link, or successive assessments of the same switch). Pass if no enabled port has been without a link for that long. Unknown if enabled ports have no link and the time cannot be established: a single reading, or a switch observed for less than unused_days.
+- **Parameters.** `unused_days` = 30
 - **Evidence.** config, state
 - **References (informative).** ISO/IEC 27001:2022 A.8.20 · NIST SP 800-53 r5 CM-7 · CIS Controls v8 12.3 · NIS2 Art. 21(2)(g), 21(2)(i)
 
@@ -350,10 +351,10 @@ assessment with a looser value does not support a LYSS conformance claim.
 
 **Neighbor discovery (CDP/LLDP) is not sent on untrusted access ports**
 
-- **Requirement.** Access ports do not transmit CDP or LLDP advertisements, except ports that serve IP phones (a voice VLAN), which need LLDP-MED or CDP.
+- **Requirement.** Access ports do not transmit CDP or LLDP advertisements, except ports that serve a device that needs them: an IP phone (a voice VLAN), which needs LLDP-MED or CDP, or a device that negotiates over LLDP the power it draws from the switch (for example an access point or a camera).
 - **Rationale.** CDP and LLDP advertisements tell anyone on a user port the switch name, model, software version, management address and VLANs, which helps an attacker choose an exploit.
-- **Test procedure.** Pass if neighbor discovery transmission is disabled globally, or on every access port without a voice VLAN, for each protocol the platform sends by default or that is enabled. Fail otherwise. Not applicable without access ports.
-- **Evidence.** config
+- **Test procedure.** Pass if neighbor discovery transmission is disabled globally, or on every access port that serves no such device, for each protocol the platform sends by default or that is enabled. Fail otherwise. A port is taken to serve such a device when it has a voice VLAN, or when the device state shows that it powers a device; when the state does not show it, the port is assessed as an ordinary access port. Not applicable without access ports.
+- **Evidence.** config, state
 - **References (informative).** ISO/IEC 27001:2022 A.8.20 · NIST SP 800-53 r5 CM-7 · CIS Controls v8 4.8 · NIS2 Art. 21(2)(g)
 
 ## 6. Requirements for adapters

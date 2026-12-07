@@ -10,7 +10,7 @@
 # Passwords: "irreversible-cipher" = one-way hash; "cipher" = reversible encryption; "simple" =
 # cleartext.
 adapter: huawei_vrp
-spec_version: "1.0.0-rc.1"
+spec_version: "1.0.0-rc.2"
 platform: Huawei S series (VRP)
 status: preview, written from the Huawei VRP documentation and synthetic configurations; not yet validated on a device
 support: preview          # stable: Level 1-2 verified on the vendor's own software; preview: not yet
@@ -251,13 +251,15 @@ checks:
       ntp-service unicast-server <ntp-ip>
 
   LYSS-ACC-010:
-    fail_if_any:
+    unused_ports:
       # "display interface brief": PHY "down" (not "*down" = administratively down)
-      - {state: '^(?:GigabitEthernet|XGigabitEthernet|MultiGE|Ethernet|25GE|40GE|100GE)\S+\s+down\s', section: display interface brief}
+      down: {section: display interface brief, line: '^((?:GigabitEthernet|XGigabitEthernet|MultiGE|Ethernet|25GE|40GE|100GE)\S+)\s+down\s'}
     pass_if_any:
       - {state: '^(?:GigabitEthernet|XGigabitEthernet|MultiGE|Ethernet|25GE|40GE|100GE)\S+\s', section: display interface brief}
     otherwise: unknown
-    note: Needs "display interface brief" ("*down" = shut down by the administrator).
+    note: >-
+      Needs "display interface brief" ("*down" = shut down by the administrator).
+      A port without a link in one reading is not judged unused: LYSS remembers it from scan to scan and decides after the number of days of the control (30 by default). A saved file alone gives unknown.
     remediation: |
       interface <unused-port>
        shutdown

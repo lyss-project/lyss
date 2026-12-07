@@ -14,7 +14,7 @@
 # Where an output format is not certain, the rules only decide on an explicit match, so a format
 # that differs gives "unknown", never a wrong pass.
 adapter: aruba_aoscx
-spec_version: "1.0.0-rc.1"
+spec_version: "1.0.0-rc.2"
 platform: HPE Aruba Networking AOS-CX
 status: stable, collection and Level 1-3 output formats checked on the AOS-CX 10.17 simulator (2026-11), not yet on a physical switch; ARP inspection from the documentation
 support: stable          # stable: Level 1-2 verified on the vendor's own software; preview: not yet
@@ -225,13 +225,15 @@ checks:
       ntp enable
 
   LYSS-ACC-010:
-    fail_if_any:
+    unused_ports:
       # "show interface brief": Enabled = yes, Status = down
-      - {state: '^\s*\d+/\d+/\d+\s.*\byes\s+down\b', section: show interface brief}
+      down: {section: show interface brief, line: '^\s*(\d+/\d+/\d+)\s.*\byes\s+down\b'}
     pass_if_any:
       - {state: '^\s*\d+/\d+/\d+\s', section: show interface brief}
     otherwise: unknown
-    note: Needs "show interface brief".
+    note: >-
+      Needs "show interface brief".
+      A port without a link in one reading is not judged unused: LYSS remembers it from scan to scan and decides after the number of days of the control (30 by default). A saved file alone gives unknown.
     remediation: |
       interface <unused-port>
           shutdown

@@ -12,7 +12,7 @@ from datetime import datetime
 
 from . import collector, discovery, health, history, inventory, locks, notify, reachability, sealed
 from .config import parse
-from .engine import audit, conformance, extract_facts, load_adapter, load_spec
+from .engine import audit, conformance, down_ports, extract_facts, load_adapter, load_spec
 
 MAX_LEVEL = 2           # Level 3 (Advanced) only when enabled in Settings > Assessment
 TRIGGERS = ("manual", "schedule", "cli", "change")  # change: rescan after a SIEM change alert (changes.py)
@@ -38,6 +38,14 @@ def audit_device(device: dict, trigger: str = "manual", archive: bool = True) ->
     except Exception:   # an unreadable probe file never stops an assessment
         seen = []
     context = {"backup": history.backup_status(device["id"]), "reachability": seen}
+    try:
+        # ports without a link are remembered from scan to scan: only time tells an unused port
+        down = down_ports(parse(config, state, device["vendor"]),
+                          (load_adapter(device["vendor"]).get("checks") or {}).get("LYSS-ACC-010"))
+        if down is not None:
+            context["ports"] = history.watch_ports(device["id"], down)
+    except Exception:   # never stops an assessment: LYSS-ACC-010 is then unknown
+        pass
     max_level = 3 if inventory.load_settings().get("level3") else MAX_LEVEL
     findings = audit(config, device["vendor"], max_level, state, context)
     facts = extract_facts(parse(config, state, device["vendor"]), load_adapter(device["vendor"]))

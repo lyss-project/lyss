@@ -1,5 +1,6 @@
 # HPE Aruba 6100 (AOS-CX) left insecure on purpose. Synthetic data.
 vendor: aruba_aoscx
+ports_down_days: 45     # LYSS-ACC-010: the ports without a link have had none for 45 days
 backup: {manual_days_ago: 0}
 level: 0
 verdicts:

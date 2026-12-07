@@ -611,6 +611,51 @@ def observed_failures(control_id: str, context: dict | None) -> list[str]:
             f"tested {o['date'][:10]}" for o in hits]
 
 
+def down_ports(cfg: Config, check: dict | None) -> set[str] | None:
+    """Ports that are enabled and have no link in this reading (adapter "unused_ports": "down" is
+    one state source whose group 1 is the port, "down_both" two sources a port must be in). None
+    when the adapter has no such check or the device state it needs was not collected."""
+    spec = (check or {}).get("unused_ports")
+    if not spec:
+        return None
+    sources = spec["down_both"] if "down_both" in spec else [spec["down"]]
+    if any(_state_lines(cfg, s.get("section")) is None for s in sources):
+        return None
+    found = [_ports(cfg, s) for s in sources]
+    return set.intersection(*found) if found else set()
+
+
+def unused_ports_verdict(down: set[str], watch: dict | None, days: int, today: date | None = None) -> tuple[str, list[str]]:
+    """LYSS-ACC-010. A port without a link in one reading is not an unused port (a PC switched off, a
+    laptop gone home, a standby uplink): what counts is how long it has had no link. watch (kept by
+    the tool between scans, history.watch_ports) gives the day each port was first seen without a
+    link ("since") and the day LYSS started watching the switch ("watched_since")."""
+    today = today or date.today()
+    names = sorted(down, key=_port_sort)
+    shown = ", ".join(names[:40]) + (" ..." if len(names) > 40 else "")
+    if not watch or not watch.get("watched_since"):
+        return "unknown", [f"{len(names)} enabled port(s) without a link in this reading: {shown}",
+                           f"one reading cannot tell for how long; successive scans decide after {days} days"]
+    started = date.fromisoformat(str(watch["watched_since"])[:10])
+    since = {p: date.fromisoformat(str(d)[:10]) for p, d in (watch.get("since") or {}).items()}
+    long_down, undecided = [], []
+    for p in names:
+        first = since.get(p, today)
+        age = (today - first).days
+        if age >= days:
+            long_down.append(f"{p}: no link since {first.isoformat()} ({age} days)")
+        elif first <= started:
+            undecided.append(p)      # without a link since LYSS started watching: could be older
+    if long_down:
+        return "fail", [f"{len(long_down)} enabled port(s) without a link for {days} days or more"] + long_down[:60]
+    if undecided:
+        watched = (today - started).days
+        return "unknown", [f"{len(undecided)} enabled port(s) without a link since LYSS started watching this switch "
+                           f"({started.isoformat()}, {watched} of {days} days): "
+                           + ", ".join(undecided[:40]) + (" ..." if len(undecided) > 40 else "")]
+    return "pass", [f"{len(names)} enabled port(s) without a link in this reading, none for {days} days or more"]
+
+
 def evaluate_control(cfg: Config, control: dict, check: dict | None, facts: dict | None = None,
                      context: dict | None = None) -> Finding:
     def finding(verdict: str, evidence: list[str], from_default: bool = False) -> Finding:
@@ -650,6 +695,13 @@ def evaluate_control(cfg: Config, control: dict, check: dict | None, facts: dict
         matched, evidence = evaluate_rule(cfg, rule)
         if matched:
             return finding("unknown", evidence, from_default=True)
+
+    if check.get("unused_ports"):
+        down = down_ports(cfg, check)
+        if down:
+            days = int((control.get("parameters") or {}).get("unused_days", 30))
+            verdict, evidence = unused_ports_verdict(down, (context or {}).get("ports"), days)
+            return finding(verdict, evidence, from_default=verdict == "unknown")
 
     if check.get("backup") and (context or {}).get("backup") is not None:
         max_age = (control.get("parameters") or {}).get("max_age_days", 7)

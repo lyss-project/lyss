@@ -118,7 +118,7 @@ def build() -> str:
         "state the device,",
         "the specification version, the assessment date and the tool and version used, for example:",
         "",
-        f"> core-sw-01 is LYSS Level 1 conformant (specification {spec['spec_version']}), assessed 2026-11-11 with LYSS 0.20.",
+        f"> core-sw-01 is LYSS Level 1 conformant (specification {spec['spec_version']}), assessed 2026-11-11 with LYSS 0.21.",
         "",
         "A claim is valid for the configuration and firmware assessed; any change requires a new assessment.",
         "",

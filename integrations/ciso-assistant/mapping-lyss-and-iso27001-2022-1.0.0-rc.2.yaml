@@ -1,8 +1,8 @@
 urn: urn:lyss:risk:library:mapping-lyss-and-iso27001-2022
 locale: en
 ref_id: mapping-lyss-and-iso27001-2022
-name: LYSS (release candidate 1.0.0-rc.1) -> ISO/IEC 27001:2022
-description: 'Mapping between LYSS (Lyaazale Switch Security) specification 1.0.0-rc.1
+name: LYSS (release candidate 1.0.0-rc.2) -> ISO/IEC 27001:2022
+description: 'Mapping between LYSS (Lyaazale Switch Security) specification 1.0.0-rc.2
   and ISO/IEC 27001:2022 Annex A, from the informative references of the specification.
   Each LYSS control is a specific, testable part (subset) of the ISO control it maps
   to. Compliant LYSS requirements give at most partial coverage of the ISO control.
@@ -14,8 +14,8 @@ description: 'Mapping between LYSS (Lyaazale Switch Security) specification 1.0.
   identifiers are stable: never renamed, renumbered or reused. Generated from spec/lyss-spec.yaml
   by tools/build_ciso_library.py in the LYSS repository (https://github.com/lyss-project/lyss).'
 copyright: "LYSS specification \xA9 2026 Mouad Lyaazale, CC BY 4.0"
-version: 5
-publication_date: 2026-11-13
+version: 6
+publication_date: 2026-12-07
 provider: Mouad Lyaazale
 packager: LYSS project
 dependencies:
@@ -25,8 +25,8 @@ objects:
   requirement_mapping_sets:
   - urn: urn:lyss:risk:req_mapping_set:mapping-lyss-and-iso27001-2022
     ref_id: mapping-lyss-and-iso27001-2022
-    name: LYSS (release candidate 1.0.0-rc.1) -> ISO/IEC 27001:2022
-    description: 'Mapping between LYSS (Lyaazale Switch Security) specification 1.0.0-rc.1
+    name: LYSS (release candidate 1.0.0-rc.2) -> ISO/IEC 27001:2022
+    description: 'Mapping between LYSS (Lyaazale Switch Security) specification 1.0.0-rc.2
       and ISO/IEC 27001:2022 Annex A, from the informative references of the specification.
       Each LYSS control is a specific, testable part (subset) of the ISO control it
       maps to. Compliant LYSS requirements give at most partial coverage of the ISO

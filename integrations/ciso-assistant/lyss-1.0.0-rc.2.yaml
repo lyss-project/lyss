@@ -1,8 +1,8 @@
 urn: urn:lyss:risk:library:lyss
 locale: en
 ref_id: LYSS
-name: "LYSS \u2014 Lyaazale Switch Security (release candidate 1.0.0-rc.1)"
-description: 'LYSS (Lyaazale Switch Security) specification 1.0.0-rc.1 (release candidate):
+name: "LYSS \u2014 Lyaazale Switch Security (release candidate 1.0.0-rc.2)"
+description: 'LYSS (Lyaazale Switch Security) specification 1.0.0-rc.2 (release candidate):
   vendor-neutral security controls for managed network switches, in three cumulative
   conformance levels (1 Baseline, 2 Hardened, 3 Advanced). Each requirement is one
   control (LYSS-<DOMAIN>-<NNN>); its annotation gives the rationale, vendor-neutral
@@ -13,16 +13,16 @@ description: 'LYSS (Lyaazale Switch Security) specification 1.0.0-rc.1 (release 
   renumbered or reused. Author: Mouad Lyaazale. Generated from spec/lyss-spec.yaml
   by tools/build_ciso_library.py in the LYSS repository (https://github.com/lyss-project/lyss).'
 copyright: "LYSS specification \xA9 2026 Mouad Lyaazale, CC BY 4.0"
-version: 5
-publication_date: 2026-11-13
+version: 6
+publication_date: 2026-12-07
 provider: Mouad Lyaazale
 packager: LYSS project
 objects:
   framework:
     urn: urn:lyss:risk:framework:lyss
     ref_id: LYSS
-    name: "LYSS \u2014 Lyaazale Switch Security (release candidate 1.0.0-rc.1)"
-    description: 'LYSS (Lyaazale Switch Security) specification 1.0.0-rc.1 (release
+    name: "LYSS \u2014 Lyaazale Switch Security (release candidate 1.0.0-rc.2)"
+    description: 'LYSS (Lyaazale Switch Security) specification 1.0.0-rc.2 (release
       candidate): vendor-neutral security controls for managed network switches, in
       three cumulative conformance levels (1 Baseline, 2 Hardened, 3 Advanced). Each
       requirement is one control (LYSS-<DOMAIN>-<NNN>); its annotation gives the rationale,
@@ -135,7 +135,9 @@ objects:
 
         Test procedure: Fail if a management web service listens on TCP 80 (device
         state) or the plain HTTP server is enabled in the configuration, including
-        when it is enabled by default and not disabled.
+        when it is enabled by default and not disabled. A port that only redirects
+        to HTTPS, serving no page and no sign-in form over HTTP, is not a management
+        web service.
 
 
         Informative references: ISO/IEC 27001:2022 A.8.21, A.8.24; NIST SP 800-53
@@ -663,13 +665,23 @@ objects:
       parent_urn: urn:lyss:risk:req_node:lyss:l2.acc
       ref_id: LYSS-ACC-010
       name: Unused ports are administratively disabled
-      description: Ports with no link are administratively shut down.
+      description: A port that has had no link for unused_days is administratively
+        shut down.
       annotation: 'Rationale: An enabled, unused port lets anyone plug in an unauthorized
-        device.
+        device. A port that merely has no link at the moment of the assessment (a
+        computer switched off, a laptop taken home, a standby uplink) is not an unused
+        port: what counts is how long it has had no link.
 
 
-        Test procedure: Fail if any port is operationally down while administratively
-        enabled (device state).
+        Test procedure: Fail if a port has had no link for unused_days or more while
+        administratively enabled (device state that gives the time without a link,
+        or successive assessments of the same switch). Pass if no enabled port has
+        been without a link for that long. Unknown if enabled ports have no link and
+        the time cannot be established: a single reading, or a switch observed for
+        less than unused_days.
+
+
+        Parameters: unused_days = 30
 
 
         Informative references: ISO/IEC 27001:2022 A.8.20; NIST SP 800-53 r5 CM-7;
@@ -856,22 +868,29 @@ objects:
       parent_urn: urn:lyss:risk:req_node:lyss:l3.acc
       ref_id: LYSS-ACC-024
       name: Neighbor discovery (CDP/LLDP) is not sent on untrusted access ports
-      description: Access ports do not transmit CDP or LLDP advertisements, except
-        ports that serve IP phones (a voice VLAN), which need LLDP-MED or CDP.
+      description: 'Access ports do not transmit CDP or LLDP advertisements, except
+        ports that serve a device that needs them: an IP phone (a voice VLAN), which
+        needs LLDP-MED or CDP, or a device that negotiates over LLDP the power it
+        draws from the switch (for example an access point or a camera).'
       annotation: 'Rationale: CDP and LLDP advertisements tell anyone on a user port
         the switch name, model, software version, management address and VLANs, which
         helps an attacker choose an exploit.
 
 
         Test procedure: Pass if neighbor discovery transmission is disabled globally,
-        or on every access port without a voice VLAN, for each protocol the platform
-        sends by default or that is enabled. Fail otherwise. Not applicable without
-        access ports.
+        or on every access port that serves no such device, for each protocol the
+        platform sends by default or that is enabled. Fail otherwise. A port is taken
+        to serve such a device when it has a voice VLAN, or when the device state
+        shows that it powers a device; when the state does not show it, the port is
+        assessed as an ordinary access port. Not applicable without access ports.
 
 
         Informative references: ISO/IEC 27001:2022 A.8.20; NIST SP 800-53 r5 CM-7;
         CIS Controls v8 4.8.'
       typical_evidence: '- Running configuration of the switch
+
+        - Read-only device state (listening services, SSH identification and algorithms,
+        port status)
 
         - LYSS assessment report showing the verdict and evidence for LYSS-ACC-024'
       implementation_groups:
