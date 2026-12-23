@@ -16,6 +16,10 @@ from .config import parse_state
 from .engine import normalize_port
 
 MAC_RE = re.compile(r"^(?:[0-9a-f]{2}[:.-]?){5}[0-9a-f]{2}$|^(?:[0-9a-f]{4}\.){2}[0-9a-f]{4}$", re.I)
+IPV4_RE = re.compile(r"^\d{1,3}(?:\.\d{1,3}){3}$")
+ROS_RECORD = re.compile(r"^\s*\d+\s+\S+=")
+ROS_FIELD = re.compile(r"([\w-]+)=(\"[^\"]*\"|\S*)")
+ROS_CAPS = {"bridge": "B", "router": "R", "wlan": "W", "telephone": "T"}
 
 # column names, in order, for each table layout
 LAYOUTS = {
@@ -217,9 +221,72 @@ def parse_neighbor_details(lines: list[str]) -> list[dict]:
     return out
 
 
+def _routeros_bridges(state: dict[str, list[str]]) -> set[str]:
+    """Bridge names from "/interface bridge port print terse"."""
+    return {m.group(1) for line in state.get("/interface bridge port print terse", [])
+            if (m := re.search(r"(?:^|\s)bridge=(\S+)", line))}
+
+
+def parse_routeros_neighbors(lines: list[str], bridges: set[str] | frozenset[str] = frozenset()) -> list[dict]:
+    """RouterOS "/ip neighbor print detail": numbered key=value records wrapped over lines.
+
+    Returns both the physical LLDP/CDP links (for topology) and the announcement details (for
+    discovery). MNDP records announce management addresses over a VLAN, not a physical adjacency,
+    so they are kept in details only. RouterOS also labels MNDP as "cdp,mndp" without LLDP/CDP
+    capabilities or a system description: those rows are not physical links either.
+    """
+    records, current = [], None
+    for line in lines:
+        if ROS_RECORD.match(line):
+            if current is not None:
+                records.append(current)
+            current = {}
+        if current is None:
+            continue
+        for m in ROS_FIELD.finditer(line):
+            current[m.group(1)] = m.group(2).strip('"')
+    if current is not None:
+        records.append(current)
+
+    out = []
+    for rec in records:
+        discovered = {p.strip().lower() for p in rec.get("discovered-by", "").split(",")}
+        protocol = next((p for p in ("lldp", "cdp", "mndp") if p in discovered), "")
+        if not protocol:
+            continue
+        ports = [p.strip() for p in rec.get("interface", "").split(",") if p.strip()]
+        # a bridge port is announced twice ("sfp-sfpplus1,bridge"): keep the physical interface
+        local = next((p for p in ports if p not in bridges), ports[0] if ports else "")
+        remote = rec.get("interface-name", "").strip()
+        # RouterOS calls a bridge port on the peer "bridge/<port>" or "bridgeLocal/<port>"
+        parts = remote.split("/")
+        if len(parts) > 1 and parts[0].lower().startswith("bridge"):
+            remote = parts[-1]
+        mac = norm_mac(rec.get("mac-address", ""))
+        caps_raw = rec.get("system-caps-enabled") or rec.get("system-caps") or ""
+        # LLDP is link-local (never forwarded by a switch); on RouterOS, MNDP is also reported
+        # as "cdp,mndp" but carries no LLDP/CDP capabilities or system description
+        physical = "lldp" in discovered or bool("cdp" in discovered and (
+            caps_raw.strip() or rec.get("system-description", "").strip()))
+        caps = ", ".join(ROS_CAPS[k] for k in caps_raw.lower().split(",") if k in ROS_CAPS)
+        ips = list(dict.fromkeys(ip for key in ("address4", "address")
+                                 if IPV4_RE.fullmatch(ip := rec.get(key, ""))))
+        name = rec.get("identity", "")
+        out.append({
+            "protocol": protocol, "local_port": normalize_port(local),
+            "remote_port": normalize_port(remote),
+            "chassis": ":".join(mac[k:k + 2] for k in range(0, 12, 2)) if mac else "",
+            "sysname": name, "name": name,
+            "platform": rec.get("system-description") or rec.get("platform", ""),
+            "version": rec.get("version", ""), "caps": caps, "ips": ips,
+            "physical": physical,
+        })
+    return out
+
+
 def _identity(device: dict) -> dict:
     cfg_path, state_path = collector.config_paths(device)
-    ident = {"hostname": "", "mac": None, "neighbors": []}
+    ident = {"hostname": "", "mac": None, "macs": set(), "neighbors": []}
     if cfg_path.exists():
         text = sealed.read_text(cfg_path, errors="replace")
         # Cisco / HP "hostname", RouterOS "/system identity set name=", SONiC config_db "hostname"
@@ -230,10 +297,18 @@ def _identity(device: dict) -> dict:
     if not state_path.exists():
         return ident
     state = parse_state(sealed.read_text(state_path, errors="replace"))
+    if device.get("vendor") == "mikrotik":
+        # RouterOS has no chassis MAC in "show system": its interface MACs are what peers announce
+        for line in state.get("/interface ethernet print terse", []):
+            if (m := re.search(r"(?:^|\s)mac-address=(\S+)", line)) and (mac := norm_mac(m.group(1))):
+                ident["macs"].add(mac)
+        ident["mac"] = ident["mac"] or next(iter(ident["macs"]), None)
     for line in state.get("show system", []) + state.get("show version", []):
         m = re.search(r"(?i)(?:System MAC Address|Base Ethernet MAC Address|Base MAC Addr)\s*:\s*(\S+)", line)
         if m:
             ident["mac"] = norm_mac(m.group(1))
+            if ident["mac"]:
+                ident["macs"].add(ident["mac"])
             break
     for protocol in ("lldp", "cdp"):
         ident["neighbors"] += parse_neighbors(state.get(f"show {protocol} neighbors", []), device["vendor"], protocol)
@@ -255,6 +330,11 @@ def _identity(device: dict) -> dict:
         by_port[rec["local_port"]] += rec["ips"]
     for row in ident["neighbors"]:
         row["ips"] = sorted(set(by_port.get(row["local_port"], [])))
+    if device.get("vendor") == "mikrotik":
+        ros = parse_routeros_neighbors(state.get("/ip neighbor print detail", []),
+                                       _routeros_bridges(state))
+        ident["details"] += ros
+        ident["neighbors"] += [dict(r, name=r["sysname"]) for r in ros if r["physical"]]
     return ident
 
 
@@ -274,7 +354,7 @@ def _kind(row: dict) -> str:
 def build() -> dict:
     devices = inventory.load_devices()
     idents = {d["id"]: _identity(d) for d in devices}
-    by_mac = {i["mac"]: dev_id for dev_id, i in idents.items() if i["mac"]}
+    by_mac = {mac: dev_id for dev_id, i in idents.items() for mac in i["macs"]}
     names = defaultdict(list)
     for dev_id, i in idents.items():
         if i["hostname"]:
